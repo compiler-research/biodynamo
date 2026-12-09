@@ -378,8 +378,11 @@ class DiffusionGrid : public ScalarField {
   /// Lock for each voxel used to prevent race conditions between
   /// multiple threads
   mutable ParallelResizeVector<Spinlock> locks_ = {};  //!
+ protected:
   /// The array of concentration values
   ParallelResizeVector<real_t> c1_ = {};
+
+ private:
   /// An extra concentration data buffer for faster value updating
   ParallelResizeVector<real_t> c2_ = {};
   /// The array of gradients (x, y, z)
