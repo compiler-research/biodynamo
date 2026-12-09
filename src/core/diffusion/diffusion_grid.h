@@ -348,6 +348,9 @@ class DiffusionGrid : public ScalarField {
   /// can be calculated on the fly.
   void TurnOffGradientCalculation() { precompute_gradients_ = false; }
 
+ protected:
+  real_t* GetAllConcentrationsUnlocked() { return c1_.data(); }
+
  private:
   friend class EulerGrid;
   friend class EulerDepletionGrid;
