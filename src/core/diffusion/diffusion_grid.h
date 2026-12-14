@@ -379,15 +379,19 @@ class DiffusionGrid : public ScalarField {
   /// multiple threads
   mutable ParallelResizeVector<Spinlock> locks_ = {};  //!
  protected:
+  /// Hot loop voxel buffer shared with derived diffusion solvers
+  /// to enable downstream optimizations without per voxel locking
+  /// or duplicate buffer allocations.
+
   /// The array of concentration values
   ParallelResizeVector<real_t> c1_ = {};
 
- private:
   /// An extra concentration data buffer for faster value updating
   ParallelResizeVector<real_t> c2_ = {};
   /// The array of gradients (x, y, z)
   ParallelResizeVector<Real3> gradients_ = {};
   /// The maximum concentration value that a box can have
+ private:
   real_t upper_threshold_ = 1e15;
   /// The minimum concentration value that a box can have
   real_t lower_threshold_ = 0.0;
