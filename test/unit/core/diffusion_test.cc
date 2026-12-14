@@ -482,6 +482,41 @@ TEST(DiffusionTest, ChangeConcentrationByAdditive) {
   delete dgrid;
 }
 
+class ProtectedConcentrationGrid : public EulerGrid {
+ public:
+  using DiffusionGrid::c1_;
+  using DiffusionGrid::c2_;
+  using DiffusionGrid::gradients_;
+  using EulerGrid::EulerGrid;
+};
+TEST(DiffusionTest, ProtectedConcentrationBuffer) {
+  auto set_param = [](auto* param) {
+    param->bound_space = Param::BoundSpaceMode::kClosed;
+    param->min_bound = -100;
+    param->max_bound = 100;
+  };
+  Simulation simulation(TEST_NAME, set_param);
+  simulation.GetEnvironment()->Update();
+  ProtectedConcentrationGrid grid(0, "Kalium", 0.4, 0, 50);
+  grid.Initialize();
+
+  EXPECT_EQ(grid.GetAllConcentrations(), grid.c1_.data());
+  EXPECT_EQ(grid.GetAllGradients(), grid.gradients_.data()->data());
+  const Real3 pos({{10, 10, 10}});
+  const size_t idx = grid.GetBoxIndex(pos);
+  grid.c1_[idx] = 1.5;
+  EXPECT_EQ(1.5, grid.GetConcentration(idx));
+
+  // Thresholds are the caller's responsibility when writing c1_ directly.
+  grid.SetUpperThreshold(1);
+  grid.c1_[idx] = 1.5;
+  EXPECT_EQ(1.5, grid.GetConcentration(idx));
+  // Double Buffer update (scratch) through c2_
+  grid.c2_[idx] = 0.75;
+  grid.c1_.swap(grid.c2_);
+  EXPECT_EQ(0.75, grid.GetConcentration(idx));
+}
+
 TEST(DiffusionTest, ChangeConcentrationByExponential) {
   auto set_param = [](auto* param) {
     param->bound_space = Param::BoundSpaceMode::kClosed;
